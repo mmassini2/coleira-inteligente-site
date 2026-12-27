@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coleira Inteligente</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --pagina: #eef2ec; --cartao: #ffffff; --texto: #191919; --texto2: #5f665f;
+  --grade: #e7e7e7; --eixo: #c2c2c2; --borda: rgba(20,45,30,.12);
+  --verde: #1d5c3f; --verde2: #e0ebe3; --noVerde: #ffffff;
+  --azul: #257de0; --laranja: #f47230; --agua: #00b894; --cinza: #8a8a8a;
+  --bom: #0aac23; --alerta: #fbb315; --critico: #dc3c3d;
+  --sombra: 0 1px 2px rgba(20,45,30,.06), 0 6px 18px rgba(20,45,30,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --pagina: #0c100d; --cartao: #191919; --texto: #efefef; --texto2: #a3a9a3;
+    --grade: #303030; --eixo: #474747; --borda: rgba(255,255,255,.10);
+    --verde: #7cc79c; --verde2: #21382b; --noVerde: #0c100d;
+    --azul: #338ced; --laranja: #e76624; --agua: #00a888; --sombra: none;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--pagina); color: var(--texto);
+  font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, .numero { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 26px; font-weight: 650; letter-spacing: -.01em; }
+h3 { font-size: 15px; font-weight: 600; }
+.suave { color: var(--texto2); font-size: 13px; }
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+.topo { background: var(--cartao); border-bottom: 1px solid var(--borda); position: sticky; top: 0; z-index: 5; }
+.topo > div { max-width: 1240px; margin: 0 auto; padding: 0 24px; min-height: 64px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
+h1 { font-size: 18px; font-weight: 650; }
+nav { display: flex; gap: 4px; flex: 1; }
+nav a { padding: 20px 12px 17px; color: var(--texto2); text-decoration: none; font-weight: 550;
+  border-bottom: 3px solid transparent; }
+nav a:hover { color: var(--texto); }
+nav a[aria-current] { color: var(--verde); border-color: var(--verde); }
+.ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px;
+  background: var(--cinza); flex: none; }
+.demo { background: var(--alerta); color: #0b0b0b; font-weight: 600; text-align: center; padding: 8px 20px; }
+.demo button { background: none; color: inherit; border-color: #0b0b0b; margin-left: 12px; padding: 3px 10px; }
+
+main { max-width: 1240px; margin: 0 auto; padding: 26px 24px 56px; }
+.linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.linha .cresce { flex: 1 1 auto; }
+.cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 18px;
+  min-width: 0; box-shadow: var(--sombra); }
+.cartao > h3 { margin-bottom: 12px; }
+.grade { display: grid; gap: 16px; margin-top: 16px; }
+.dois { grid-template-columns: 1fr 1fr; }
+.blocos { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.rebanho { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.aviso { border-left: 4px solid var(--critico); margin-bottom: 18px; }
+
+button, input, select, textarea, .botao { font: inherit; font-size: 14px; color: var(--texto);
+  background: var(--cartao); border: 1px solid var(--eixo); border-radius: 9px; padding: 7px 13px;
+  text-decoration: none; }
+button, .botao { cursor: pointer; }
+button:hover, .botao:hover { border-color: var(--texto2); }
+.principal { background: var(--verde); border-color: var(--verde); color: var(--noVerde); font-weight: 600; }
+
+/* Escolha da vaca */
+.fichas { margin-bottom: 18px; }
+.ficha { display: flex; align-items: center; gap: 9px; border-radius: 999px; padding: 5px 16px 5px 6px; font-weight: 550; }
+.ficha svg { width: 34px; height: 34px; }
+.ficha[aria-pressed=true] { background: var(--verde2); border-color: var(--verde); }
+.vaca { text-align: left; padding: 0; overflow: hidden; border-radius: 14px; border: 1px solid var(--borda);
+  background: var(--cartao); box-shadow: var(--sombra); display: flex; flex-direction: column; }
+.vaca .abrir { border: 0; border-radius: 0; background: none; padding: 18px; text-align: left; width: 100%; flex: 1; font-size: 15px; }
+.vaca:hover { border-color: var(--verde); }
+.vaca .cabeca { display: flex; gap: 14px; align-items: center; }
+.vaca .cabeca svg { width: 60px; height: 60px; flex: none; }
+.vaca .nome { font-size: 19px; font-weight: 650; }
+.vaca .agora { font-size: 23px; font-weight: 600; margin: 14px 0 10px; }
+.vaca .dados { display: flex; gap: 22px; }
+.vaca .rodape { display: flex; align-items: center; border-top: 1px solid var(--grade); padding: 8px 10px 8px 18px; }
+.vaca .rodape span:first-child { flex: 1; }
+.vaca .rodape button { border: 0; background: none; color: var(--verde); font-weight: 600; }
+
+/* Destaque da vaca */
+.destaque { position: relative; overflow: hidden; border-radius: 18px; background: #17492f; color: #fff;
+  min-height: 240px; padding: 26px 28px; display: grid; align-content: space-between; gap: 18px; }
+.destaque > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.destaque > div { position: relative; max-width: 52%; }
+.destaque .suave { color: #d3e5d9; }
+.destaque .numero { font-size: 52px; font-weight: 650; line-height: 1.05; letter-spacing: -.02em; }
+.valor { font-size: 27px; font-weight: 600; margin: 2px 0; }
+
+/* Período */
+.filtro { padding: 12px 14px; margin-top: 16px; }
+.periodos { display: flex; flex-wrap: wrap; gap: 4px; }
+.periodos button { border-color: transparent; }
+.periodos button[aria-pressed=true] { background: var(--verde2); color: var(--verde); font-weight: 650; }
+
+.barra { display: grid; grid-template-columns: 104px 1fr 132px; gap: 12px; align-items: center; margin: 12px 0; }
+.barra i { display: block; height: 20px; border-radius: 0 4px 4px 0; }
+.barra b { font-weight: 600; }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 8px; font-size: 13px; color: var(--texto2); }
+.legenda .ponto { border-radius: 3px; }
+.rolagem { max-height: 300px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+td, th { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--grade); font-weight: 400; }
+th { color: var(--texto2); font-size: 13px; position: sticky; top: 0; background: var(--cartao); }
+.mapa + .vazio + .suave { margin-top: 8px; }
+.mapa { height: 420px; border-radius: 9px; z-index: 0; }
+/* O ponto da vaca: verde e pulsando com sinal, amarelo quando a posição é antiga */
+.local { display: block; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff;
+  background: #0aac23; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.6); }
+.local.antigo { background: #fbb315; }
+.local.vivo { animation: pulsar 2.4s ease-out infinite; }
+@keyframes pulsar {
+  0% { box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 0 0 rgba(255,255,255,.75); }
+  100% { box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 0 26px rgba(255,255,255,0); }
+}
+@media (prefers-reduced-motion: reduce) { .local.vivo { animation: none; } }
+.leaflet-tooltip small { display: block; font-size: 12px; }
+.leaflet-container { font: inherit; font-size: 13px; }
+.vazio { display: grid; place-content: center; text-align: center; min-height: 150px; color: var(--texto2); padding: 0 20px; }
+.grafico { position: relative; }
+.grafico svg { display: block; width: 100%; height: 170px; overflow: visible; }
+.grafico text { fill: var(--texto2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dica { position: absolute; top: 0; pointer-events: none; background: var(--cartao); z-index: 1;
+  border: 1px solid var(--eixo); border-radius: 8px; padding: 5px 9px; font-size: 13px; white-space: nowrap; }
+.dica div { display: flex; align-items: center; }
+
+dialog { border: 1px solid var(--borda); border-radius: 16px; background: var(--cartao); color: var(--texto);
+  padding: 24px; width: min(440px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(10,25,16,.5); }
+dialog label { display: block; margin-top: 14px; font-size: 13px; color: var(--texto2); }
+dialog input, dialog textarea { display: block; width: 100%; margin-top: 4px; }
+dialog .linha { margin-top: 20px; }
+#erroVaca { color: var(--critico); margin-top: 12px; }
+@media (max-width: 860px) {
+  .dois { grid-template-columns: minmax(0, 1fr); }
+  .topo { position: static; }
+  .topo > div { padding: 12px 16px 0; }
+  nav { order: 3; flex-basis: 100%; }
+  nav a { padding: 10px 10px 8px; }
+  main { padding: 18px 16px 40px; }
+  .destaque { min-height: 370px; align-content: start; }
+  .destaque > svg { top: auto; height: 170px; }
+  .destaque > div { max-width: none; }
+  .destaque .numero { font-size: 40px; }
+  .valor { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="demo" id="faixaDemo" hidden>Demonstração: vacas e dados inventados, só para mostrar o site.<button id="sairDemo">Voltar aos dados reais</button></div>
+<header class="topo"><div>
+  <h1>Coleira Inteligente</h1>
+  <nav aria-label="Seções">
+    <a href="#rebanho">Rebanho</a><a href="#aovivo">Ao vivo</a><a href="#historico">Histórico</a>
+  </nav>
+  <div role="status"><span class="ponto" id="situacaoCor"></span><span id="situacao">Carregando...</span></div>
+</div></header>
+
+<main>
+  <div class="cartao aviso" id="aviso" role="alert" hidden></div>
+  <div class="linha fichas" id="fichas" role="group" aria-label="Escolher a vaca"></div>
+
+  <section id="abaRebanho" hidden>
+    <div class="linha">
+      <div class="cresce"><h2>Rebanho</h2><p class="suave" id="resumoRebanho"></p></div>
+      <button id="verDemo">Ver demonstração</button>
+      <label id="rotuloLocal"><input type="checkbox" id="comLocal"> Incluir localização no arquivo</label>
+      <a class="botao" id="baixarPainel">Gerar arquivo para enviar</a>
+      <button class="principal" id="novaVaca">Adicionar vaca</button>
+    </div>
+    <div class="grade rebanho" id="cartoes"></div>
+    <div class="cartao" style="margin-top:16px"><h3>Onde estão</h3>
+      <div class="mapa" id="mapaRebanho"></div><div class="vazio"></div><p class="suave"></p></div>
+  </section>
+
+  <section id="abaAovivo" hidden>
+    <div class="destaque" id="destaque"></div>
+    <div class="grade blocos" id="blocos"></div>
+    <div class="grade dois">
+      <div class="cartao"><h3>Tempo por comportamento hoje</h3><div id="temposHoje"></div></div>
+      <div class="cartao"><h3>Comportamento ao longo de hoje</h3><div class="grafico" id="colunasHoje"></div></div>
+    </div>
+    <div class="cartao" style="margin-top:16px"><h3>Localização</h3>
+      <div class="mapa" id="mapaAovivo"></div><div class="vazio"></div><p class="suave"></p></div>
+  </section>
+
+  <section id="abaHistorico" hidden>
+    <div class="linha">
+      <div class="cresce"><h2 id="tituloHistorico"></h2><p class="suave" id="intervalo"></p></div>
+      <a class="botao" id="baixarSensores">Baixar sensores</a>
+      <a class="botao" id="baixarComportamento">Baixar comportamento</a>
+    </div>
+    <div class="cartao filtro linha">
+      <div class="periodos" id="periodos" role="group" aria-label="Período"></div>
+      <form class="linha" id="personalizado" hidden>
+        <label>De <input type="datetime-local" id="de" required></label>
+        <label>até <input type="datetime-local" id="ate" required></label>
+        <button class="principal">Aplicar</button>
+        <span class="suave" id="erroPeriodo" role="alert"></span>
+      </form>
+    </div>
+    <div class="grade blocos" id="numeros"></div>
+    <div class="cartao" style="margin-top:16px"><h3 id="tituloColunas">Comportamento ao longo do tempo</h3>
+      <div class="grafico" id="colunasHistorico"></div></div>
+    <div class="grade dois">
+      <div class="cartao"><h3>Tempo por comportamento</h3><div id="temposHistorico"></div></div>
+      <div class="cartao"><h3>Registros mais recentes do período</h3><div class="rolagem" id="registros" tabindex="0"></div></div>
+    </div>
+    <div class="grade dois" id="graficos"></div>
+    <div class="cartao" style="margin-top:16px"><h3>Trajeto</h3>
+      <div class="mapa" id="mapaHistorico"></div><div class="vazio"></div><p class="suave"></p></div>
+  </section>
+</main>
+
+<dialog id="janelaVaca" aria-labelledby="tituloVaca">
+  <form id="formVaca">
+    <h3 id="tituloVaca" style="font-size:20px"></h3>
+    <label>Número da coleira<input name="numero" type="number" min="1" max="99" required></label>
+    <label>Nome da vaca<input name="nome" maxlength="60" required></label>
+    <label>Brinco (opcional)<input name="brinco" maxlength="40"></label>
+    <label>Raça (opcional)<input name="raca" maxlength="40"></label>
+    <label>Observações (opcional)<textarea name="observacoes" rows="2" maxlength="200"></textarea></label>
+    <p class="suave" id="notaVaca" style="margin-top:12px"></p>
+    <p id="erroVaca" role="alert"></p>
+    <div class="linha">
+      <button type="button" id="removerVaca">Remover</button><span class="cresce"></span>
+      <button type="button" id="cancelarVaca">Cancelar</button><button class="principal">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+// No arquivo para enviar, o servidor coloca aqui os dados de cada vaca.
+const PAINEL_SALVO = null;
+
+const COMPORTAMENTOS = {
+  "Resting": ["Descansando", "--azul"],
+  "Walking": ["Caminhando", "--laranja"],
+  "Grazing": ["Pastando", "--agua"],
+  "Miscellaneous behaviors": ["Outros", "--cinza"],
+};
+const GRAFICOS = {
+  // nome, unidade, casas decimais e faixa mínima do eixo, para que uma
+  // variação minúscula não pareça grande
+  temperatura: ["Temperatura", "°C", 1, 2],
+  umidade: ["Umidade", "%", 1, 5],
+  luminosidade: ["Luminosidade", "lux", 0, 20],
+  tensao_bateria: ["Tensão da bateria", "V", 2, 0.2],
+};
+const PERIODOS = {hoje: "Hoje", ontem: "Ontem", outro: "Data e horário"};
+const ATRASO_MAXIMO = 30;   // segundos sem dados até considerar a coleira parada
+const DIA = 86400;
+
+const el = id => document.getElementById(id);
+
+/* ---------- Utilidades ---------- */
+// Cria um elemento; o texto nunca é interpretado como HTML
+function criar(tag, atributos = {}, ...filhos) {
+  const no = document.createElement(tag);
+  for (const [nome, valor] of Object.entries(atributos)) no.setAttribute(nome, valor);
+  no.append(...filhos);
+  return no;
+}
+function criarSvg(tag, atributos, texto = "") {
+  const no = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [nome, valor] of Object.entries(atributos)) no.setAttribute(nome, valor);
+  no.textContent = texto;
+  return no;
+}
+const numero = (v, casas) => v.toLocaleString("pt-BR",
+  {minimumFractionDigits: casas, maximumFractionDigits: casas});
+const hora = (s, comSegundos = true) => new Date(s * 1000).toLocaleTimeString("pt-BR",
+  {hour: "2-digit", minute: "2-digit", ...(comSegundos && {second: "2-digit"})});
+const diaMes = s => new Date(s * 1000).toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"});
+const dataHora = s => new Date(s * 1000).toLocaleDateString("pt-BR") + " às " + hora(s, false);
+const nomeDe = c => (COMPORTAMENTOS[c] || [c])[0];
+const corDe = c => `var(${(COMPORTAMENTOS[c] || ["", "--cinza"])[1]})`;
+const codigo = coleira => coleira.replace("coleira", "COL").toUpperCase();
+
+function duracao(s) {
+  s = Math.max(0, Math.round(s));
+  if (s < 60) return `${s} s`;
+  const min = Math.floor(s / 60);
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+// Horário com o detalhe que cabe na extensão do gráfico
+function instante(t, extensao, completo) {
+  if (extensao < 300) return hora(t);
+  if (extensao < DIA) return hora(t, false);
+  return completo || extensao < 3 * DIA ? `${diaMes(t)} ${hora(t, false)}` : diaMes(t);
+}
+function pontoDe(cor) {
+  const p = criar("span", {class: "ponto"});
+  p.style.background = cor;
+  return p;
+}
+function inicioDoDia(t, dias = 0) {
+  const d = new Date(t * 1000);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + dias).getTime() / 1000;
+}
+
+/* ---------- Desenhos ---------- */
+function rosto(coleira) {
+  const pelagens = [["#fbfaf6", "#3a2f2a"], ["#b5683a", "#fbfaf6"], ["#3a3431", "#fbfaf6"], ["#dcb98a", "#7a4a2b"]];
+  const n = Number(coleira.replace(/\D/g, "")) || 0;
+  const [pelo, mancha] = pelagens[(n + 3) % pelagens.length];
+  const svg = criarSvg("svg", {viewBox: "0 0 64 64", "aria-hidden": "true"});
+  const add = (tag, a) => svg.append(criarSvg(tag, a));
+  add("circle", {cx: 32, cy: 32, r: 32, fill: "#cfe3d3"});
+  add("path", {d: "M20 18c-5-1-7-5-6-10 4 1 8 3 10 8zM44 18c5-1 7-5 6-10-4 1-8 3-10 8z", fill: "#e9dcbd"});
+  add("ellipse", {cx: 12, cy: 25, rx: 8, ry: 4.5, fill: pelo, transform: "rotate(-14 12 25)"});
+  add("ellipse", {cx: 52, cy: 25, rx: 8, ry: 4.5, fill: mancha, transform: "rotate(14 52 25)"});
+  add("path", {d: "M18 22c0-9 28-9 28 0 0 10-3 18-4 25H22c-1-7-4-15-4-25z", fill: pelo});
+  add("path", {d: "M33 15.500c8-.5 13 2 13 6.500 0 6-1 10-2 14-8 0-12-10-11-20.500z", fill: mancha});
+  add("ellipse", {cx: 32, cy: 47, rx: 13, ry: 9, fill: "#efb7a8"});
+  add("path", {d: "M26 46v2M38 46v2", stroke: "#7c4a40", "stroke-width": 3, "stroke-linecap": "round"});
+  add("circle", {cx: 25, cy: 30, r: 2.6, fill: "#1c1512"});
+  add("circle", {cx: 39.500, cy: 30, r: 2.6, fill: pelo === "#fbfaf6" ? "#ffffff" : "#1c1512"});
+  return svg;
+}
+
+// Paisagem do destaque, com a vaca na posição do comportamento atual
+function paisagem(comportamento) {
+  const svg = criarSvg("svg", {viewBox: "0 0 1000 300", preserveAspectRatio: "xMaxYMax slice", "aria-hidden": "true"});
+  const add = (alvo, tag, a) => { const n = criarSvg(tag, a); alvo.append(n); return n; };
+  add(svg, "circle", {cx: 950, cy: 128, r: 24, fill: "#f3d98b"});
+  add(svg, "path", {d: "M0 230C200 150 420 180 600 205S880 130 1000 160V300H0z", fill: "#1f5c3c"});
+  add(svg, "path", {d: "M0 285C260 235 520 232 700 243S920 240 1000 226V300H0z", fill: "#2f7a4f"});
+  if (!comportamento) return svg;
+  const deitada = comportamento === "Resting", comendo = comportamento === "Grazing";
+  const vaca = add(svg, "g", {transform: `translate(650 ${deitada ? 118 : 88}) scale(1.12)`});
+  const branco = "#fbfaf6", escuro = "#33291f";
+  if (deitada) {
+    add(vaca, "path", {d: "M40 104h48M120 106h44", stroke: branco, "stroke-width": 13, "stroke-linecap": "round"});
+  } else {
+    const pernas = comportamento === "Walking"
+      ? "M42 88L32 134M60 90L68 134M136 90L126 134M152 88L164 134" : "M40 88V134M58 90V134M138 90V134M154 88V134";
+    add(vaca, "path", {d: pernas, stroke: branco, "stroke-width": 11, "stroke-linecap": "round"});
+  }
+  add(vaca, "path", {d: "M26 52C10 62 14 84 12 98", stroke: branco, "stroke-width": 4, fill: "none", "stroke-linecap": "round"});
+  add(vaca, "circle", {cx: 12, cy: 101, r: 5, fill: escuro});
+  add(vaca, "rect", {x: 24, y: 40, width: 142, height: 62, rx: 27, fill: branco});
+  add(vaca, "path", {d: "M46 40h38c6 20-6 34-22 32S40 54 46 40zM106 102c-6-20 8-32 22-28s16 18 12 28zM112 40h26c0 12-22 16-26 0z", fill: escuro});
+  const cabeca = add(vaca, "g", {transform: comendo ? "translate(0 20) rotate(78 156 62)" : deitada ? "translate(0 10)" : ""});
+  add(cabeca, "path", {d: "M142 48L170 14L194 34L162 82z", fill: branco});
+  add(cabeca, "path", {d: "M176 12c-2-7 1-12 6-14 2 5 1 10-1 14z", fill: "#e9dcbd"});
+  add(cabeca, "rect", {x: 166, y: 9, width: 46, height: 27, rx: 12, fill: branco});
+  add(cabeca, "rect", {x: 197, y: 12, width: 22, height: 24, rx: 10, fill: "#efb7a8"});
+  add(cabeca, "ellipse", {cx: 166, cy: 15, rx: 11, ry: 5, fill: escuro, transform: "rotate(24 166 15)"});
+  add(cabeca, "circle", {cx: 187, cy: 19, r: 2.6, fill: escuro});
+  add(cabeca, "circle", {cx: 212, cy: 21, r: 1.8, fill: "#7c4a40"});
+  // A coleira
+  add(cabeca, "path", {d: "M155 33L180 57", stroke: "#f47230", "stroke-width": 8, "stroke-linecap": "round"});
+  add(cabeca, "rect", {x: 170, y: 52, width: 15, height: 13, rx: 3, fill: "#191919"});
+  return svg;
+}
+
+/* ---------- Gráficos ---------- */
+function escala(min, max, faixaMinima) {
+  const falta = (faixaMinima - (max - min)) / 2;
+  if (falta > 0) { min -= falta; max += falta; }
+  const bruto = (max - min) / 3;
+  const base = 10 ** Math.floor(Math.log10(bruto));
+  const passo = [1, 2, 5, 10].map(m => m * base).find(p => p >= bruto);
+  const inicio = Math.floor(min / passo), fim = Math.ceil(max / passo);
+  return {passo, marcas: Array.from({length: fim - inicio + 1}, (_, i) => (inicio + i) * passo)};
+}
+
+function desenharLinha(caixa, h, campo) {
+  const [nome, unidade, casas, faixaMinima] = GRAFICOS[campo];
+  const pontos = h.series.filter(p => p[campo] != null);
+  if (pontos.length < 2) {
+    caixa.replaceChildren(criar("div", {class: "vazio"},
+      pontos.length ? "Juntando os primeiros dados..." : "Sem dados neste período."));
+    return;
+  }
+  const L0 = caixa.clientWidth, A = 170, esq = 46, dir = 10, topo = 8, base = A - 24;
+  const valores = pontos.map(p => p[campo]);
+  const {passo, marcas} = escala(Math.min(...valores), Math.max(...valores), faixaMinima);
+  const t0 = pontos[0].horario, t1 = pontos.at(-1).horario;
+  const x = t => esq + (t - t0) / (t1 - t0) * (L0 - esq - dir);
+  const y = v => base - (v - marcas[0]) / (marcas.at(-1) - marcas[0]) * (base - topo);
+  const casasEixo = Math.max(0, -Math.floor(Math.log10(passo) + 1e-9));
+
+  const svg = criarSvg("svg", {viewBox: `0 0 ${L0} ${A}`, role: "img", tabindex: 0,
+    "aria-label": `${nome} ao longo do dia. Último valor: ${numero(valores.at(-1), casas)} ${unidade}. Use as setas para percorrer.`});
+  for (const m of marcas) {
+    svg.append(criarSvg("line", {x1: esq, x2: L0 - dir, y1: y(m), y2: y(m), stroke: "var(--grade)"}),
+      criarSvg("text", {x: esq - 8, y: y(m) + 4, "text-anchor": "end"}, numero(m, casasEixo)));
+  }
+  [[t0, "start"], [(t0 + t1) / 2, "middle"], [t1, "end"]].forEach(([t, ancora]) =>
+    svg.append(criarSvg("text", {x: x(t), y: A - 4, "text-anchor": ancora}, instante(t, t1 - t0))));
+
+  // Interrompe a linha nos períodos sem dados
+  const intervalo = Math.max(60, 3 * h.passo);
+  let caminho = "", area = "", inicioDoTrecho = 0;
+  const fecharArea = i => {
+    area += `L${x(pontos[i].horario).toFixed(1)},${base}L${x(pontos[inicioDoTrecho].horario).toFixed(1)},${base}Z`;
+  };
+  pontos.forEach((p, i) => {
+    const novo = !i || p.horario - pontos[i - 1].horario > intervalo;
+    if (novo && i) { fecharArea(i - 1); inicioDoTrecho = i; }
+    const ponto = `${novo ? "M" : "L"}${x(p.horario).toFixed(1)},${y(p[campo]).toFixed(1)}`;
+    area += ponto;
+    caminho += ponto;
+    // Um ponto isolado também precisa aparecer
+    if (novo) caminho += "h0";
+  });
+  fecharArea(pontos.length - 1);
+  svg.append(criarSvg("path", {d: area, fill: "var(--azul)", "fill-opacity": .1}));
+  svg.append(criarSvg("path", {d: caminho, fill: "none", stroke: "var(--azul)", "stroke-width": 2,
+    "stroke-linejoin": "round", "stroke-linecap": "round"}));
+
+  const guia = criarSvg("line", {y1: topo, y2: base, stroke: "var(--eixo)", visibility: "hidden"});
+  const bolinha = criarSvg("circle", {r: 5, fill: "var(--azul)", stroke: "var(--cartao)",
+    "stroke-width": 2, visibility: "hidden"});
+  svg.append(guia, bolinha);
+  const dica = criar("div", {class: "dica", hidden: ""});
+  let escolhido = pontos.length - 1;
+
+  function apontar(i) {
+    escolhido = Math.max(0, Math.min(pontos.length - 1, i));
+    const p = pontos[escolhido], px = x(p.horario);
+    guia.setAttribute("x1", px); guia.setAttribute("x2", px);
+    bolinha.setAttribute("cx", px); bolinha.setAttribute("cy", y(p[campo]));
+    guia.setAttribute("visibility", "visible"); bolinha.setAttribute("visibility", "visible");
+    dica.replaceChildren(criar("b", {}, `${numero(p[campo], casas)} ${unidade}`), ` ${instante(p.horario, t1 - t0, true)}`);
+    dica.hidden = false;
+    dica.style.left = `${px > L0 / 2 ? px - dica.offsetWidth - 10 : px + 10}px`;
+  }
+  function esconder() {
+    guia.setAttribute("visibility", "hidden"); bolinha.setAttribute("visibility", "hidden");
+    dica.hidden = true;
+  }
+  svg.addEventListener("pointermove", ev => {
+    const px = ev.clientX - svg.getBoundingClientRect().left;
+    let perto = 0;
+    pontos.forEach((p, i) => {
+      if (Math.abs(x(p.horario) - px) < Math.abs(x(pontos[perto].horario) - px)) perto = i;
+    });
+    apontar(perto);
+  });
+  svg.addEventListener("pointerleave", esconder);
+  svg.addEventListener("focus", () => apontar(escolhido));
+  svg.addEventListener("blur", esconder);
+  svg.addEventListener("keydown", ev => {
+    const d = {ArrowLeft: -1, ArrowRight: 1}[ev.key];
+    if (d) { ev.preventDefault(); apontar(escolhido + d); }
+  });
+  caixa.replaceChildren(svg, dica);
+}
+
+function mostrarTempos(caixa, h) {
+  const total = Object.values(h.tempos).reduce((a, b) => a + b, 0);
+  const fora = h.segundos_suspeitos
+    ? `Ficaram de fora ${duracao(h.segundos_suspeitos)} em que o acelerômetro estava fora do normal.` : "";
+  if (!total) {
+    caixa.replaceChildren(criar("div", {class: "vazio"}, `Nenhuma classificação ${fora && "confiável "}neste período. ${fora}`));
+    return;
+  }
+  const maior = Math.max(...Object.values(h.tempos));
+  caixa.replaceChildren(...Object.keys(COMPORTAMENTOS).map(c => {
+    const s = h.tempos[c] || 0;
+    const barra = criar("i");
+    barra.style.width = `${100 * s / maior}%`;
+    barra.style.background = corDe(c);
+    return criar("div", {class: "barra"}, criar("span", {}, nomeDe(c)), criar("div", {}, barra),
+      criar("span", {}, criar("b", {}, duracao(s)), criar("span", {class: "suave"}, ` ${numero(100 * s / total, 0)}%`)));
+  }), criar("p", {class: "suave"}, `Total classificado: ${duracao(total)}. Períodos sem dados não entram na conta. ${fora}`));
+}
+
+// Colunas empilhadas: quanto tempo de cada comportamento em cada hora ou dia
+function desenharColunas(caixa, h) {
+  if (!h.colunas.length) {
+    caixa.replaceChildren(criar("div", {class: "vazio"}, "Nenhuma classificação neste período."));
+    return;
+  }
+  const tam = h.tamanho_da_coluna, porDia = tam === DIA;
+  const grupos = new Map();
+  for (const c of h.colunas) {
+    if (!grupos.has(c.inicio)) grupos.set(c.inicio, {});
+    grupos.get(c.inicio)[c.comportamento] = c.segundos;
+  }
+  const inicios = [...grupos.keys()], t0 = inicios[0];
+  const n = Math.round((inicios.at(-1) - t0) / tam) + 1;
+  const unidade = porDia ? 3600 : 60, sigla = porDia ? "h" : "min";
+  const largura = caixa.clientWidth, A = 170, esq = 58, topo = 8, base = A - 24;
+  const somas = inicios.map(i => Object.values(grupos.get(i)).reduce((a, b) => a + b, 0) / unidade);
+  const {passo, marcas} = escala(0, Math.max(...somas), 0.2);
+  const casas = Math.max(0, -Math.floor(Math.log10(passo) + 1e-9));
+  const y = v => base - v / marcas.at(-1) * (base - topo);
+  const vao = (largura - esq - 6) / Math.max(n, 6), barra = Math.max(1, Math.min(24, vao - 2));
+  const x = i => esq + (Math.round((i - t0) / tam) + .5) * vao;
+  const rotulo = i => porDia ? diaMes(i) : `${n * tam > DIA ? diaMes(i) + " " : ""}${hora(i, false)}`;
+
+  const svg = criarSvg("svg", {viewBox: `0 0 ${largura} ${A}`, role: "img", tabindex: 0,
+    "aria-label": "Tempo de cada comportamento ao longo do período. Use as setas para percorrer."});
+  for (const m of marcas) svg.append(
+    criarSvg("line", {x1: esq, x2: largura, y1: y(m), y2: y(m), stroke: "var(--grade)"}),
+    criarSvg("text", {x: esq - 8, y: y(m) + 4, "text-anchor": "end"}, `${numero(m, casas)} ${sigla}`));
+  const saltoRotulo = Math.ceil((n * tam > DIA && !porDia ? 86 : 50) / vao);
+  for (let i = 0; i < n; i += saltoRotulo) {
+    const cx = x(t0 + i * tam);
+    if (i && cx > largura - 22) break;
+    svg.append(criarSvg("text", {x: cx, y: A - 4, "text-anchor": i ? "middle" : "start",
+      ...(i ? {} : {dx: -barra / 2})}, rotulo(t0 + i * tam)));
+  }
+  const realce = criarSvg("rect", {y: topo, height: base - topo, width: vao, fill: "var(--texto)",
+    "fill-opacity": .07, visibility: "hidden"});
+  svg.append(realce);
+  for (const i of inicios) {
+    let acumulado = 0;
+    for (const c of Object.keys(COMPORTAMENTOS)) {
+      const v = (grupos.get(i)[c] || 0) / unidade;
+      if (!v) continue;
+      const alto = y(acumulado) - y(acumulado + v);
+      const folga = alto > 4 ? 2 : 0;
+      svg.append(criarSvg("rect", {x: x(i) - barra / 2, width: barra, y: y(acumulado + v) + (acumulado + v < 0 ? 0 : folga / 2),
+        height: Math.max(.5, alto - folga), rx: Math.min(2, barra / 4), fill: corDe(c)}));
+      acumulado += v;
+    }
+  }
+  const dica = criar("div", {class: "dica", hidden: ""});
+  let atual = inicios.length - 1;
+  function apontar(k) {
+    atual = Math.max(0, Math.min(inicios.length - 1, k));
+    const i = inicios[atual], cx = x(i);
+    realce.setAttribute("x", cx - vao / 2);
+    realce.setAttribute("visibility", "visible");
+    dica.replaceChildren(criar("div", {}, criar("b", {}, porDia ? rotulo(i) : `${rotulo(i)} a ${hora(i + tam, false)}`)),
+      ...Object.keys(COMPORTAMENTOS).filter(c => grupos.get(i)[c]).map(c =>
+        criar("div", {}, pontoDe(corDe(c)), criar("b", {}, duracao(grupos.get(i)[c])), "\u00a0" + nomeDe(c))));
+    dica.hidden = false;
+    dica.style.left = `${cx > largura / 2 ? cx - dica.offsetWidth - 14 : cx + 14}px`;
+  }
+  function esconder() { realce.setAttribute("visibility", "hidden"); dica.hidden = true; }
+  svg.addEventListener("pointermove", ev => {
+    const px = ev.clientX - svg.getBoundingClientRect().left;
+    let perto = 0;
+    inicios.forEach((i, k) => { if (Math.abs(x(i) - px) < Math.abs(x(inicios[perto]) - px)) perto = k; });
+    apontar(perto);
+  });
+  svg.addEventListener("pointerleave", esconder);
+  svg.addEventListener("focus", () => apontar(atual));
+  svg.addEventListener("blur", esconder);
+  svg.addEventListener("keydown", ev => {
+    const d = {ArrowLeft: -1, ArrowRight: 1}[ev.key];
+    if (d) { ev.preventDefault(); apontar(atual + d); }
+  });
+  const legenda = criar("div", {class: "legenda"}, ...Object.keys(COMPORTAMENTOS).map(c =>
+    criar("span", {}, pontoDe(corDe(c)), nomeDe(c))));
+  const area = criar("div", {class: "grafico"}, svg, dica);
+  caixa.replaceChildren(legenda, area);
+}
+
+/* ---------- Mapas: a biblioteca só é baixada quando existe uma posição ---------- */
+let bibliotecaDoMapa;
+const mapas = {};
+
+function carregarMapa() {
+  bibliotecaDoMapa ??= new Promise((pronto, falhou) => {
+    const base = "https://unpkg.com/leaflet@1.9.4/dist/leaflet";
+    document.head.append(criar("link", {rel: "stylesheet", href: base + ".css", crossorigin: "",
+      integrity: "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="}));
+    const script = criar("script", {src: base + ".js", crossorigin: "",
+      integrity: "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="});
+    script.onload = pronto;
+    script.onerror = () => { bibliotecaDoMapa = undefined; falhou(new Error("mapa")); };
+    document.head.append(script);
+  });
+  return bibliotecaDoMapa;
+}
+
+// Aberto do disco ou sem internet, o arquivo para enviar mostra só o desenho.
+function desenharTrajeto(caixa, trilhas) {
+  const A = 300, margem = 40, largura = caixa.clientWidth;
+  const ref = trilhas[0].pontos.at(-1);
+  caixa.style.height = "auto";
+  const metrosLon = 111320 * Math.cos(ref.latitude * Math.PI / 180);
+  const linhas = trilhas.map(t => t.pontos.map(p =>
+    [(p.longitude - ref.longitude) * metrosLon, (ref.latitude - p.latitude) * 110574]));
+  const xs = linhas.flat().map(p => p[0]), ys = linhas.flat().map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const zoom = Math.min((largura - 2 * margem) / Math.max(x1 - x0, 20),
+    (A - 2 * margem - 20) / Math.max(y1 - y0, 20));
+  const px = x => largura / 2 + (x - (x0 + x1) / 2) * zoom;
+  const py = y => (A - 20) / 2 + (y - (y0 + y1) / 2) * zoom;
+  const alvo = 120 / zoom, base = 10 ** Math.floor(Math.log10(alvo));
+  const metros = [5, 2, 1].map(m => m * base).find(m => m <= alvo);
+
+  const svg = criarSvg("svg", {viewBox: `0 0 ${largura} ${A}`, width: "100%", role: "img",
+    "aria-label": "Desenho das posições registradas pelo GPS, com o norte para cima"});
+  for (const l of linhas) svg.append(criarSvg("polyline", {
+    points: l.map(p => `${px(p[0]).toFixed(1)},${py(p[1]).toFixed(1)}`).join(" "),
+    fill: "none", stroke: "var(--azul)", "stroke-width": 2, "stroke-linejoin": "round"}));
+  linhas.forEach((l, i) => {
+    const x = px(l.at(-1)[0]), y = py(l.at(-1)[1]), direita = x > largura - 170;
+    svg.append(criarSvg("circle", {cx: x, cy: y, r: 7, fill: "var(--azul)", stroke: "var(--cartao)", "stroke-width": 2}),
+      criarSvg("text", {x: x + (direita ? -13 : 13), y: y + 5, "text-anchor": direita ? "end" : "start",
+        fill: "var(--texto)", "font-size": 14, "font-weight": 600, stroke: "var(--cartao)", "stroke-width": 4,
+        "paint-order": "stroke"}, trilhas[i].nome));
+  });
+  svg.append(criarSvg("line", {x1: 10, x2: 10 + metros * zoom, y1: A - 8, y2: A - 8, stroke: "var(--texto2)", "stroke-width": 2}),
+    criarSvg("text", {x: 10, y: A - 16, fill: "var(--texto2)", "font-size": 12}, `${numero(metros, 0)} m (norte para cima)`));
+  caixa.replaceChildren(svg);
+}
+
+function criarMapa(id) {
+  // Sem o efeito de surgir, que faria a etiqueta piscar a cada atualização
+  const mapa = L.map(id, {fadeAnimation: false});
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 20, maxNativeZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapa);
+  L.control.scale({imperial: false}).addTo(mapa);
+  return {mapa, camada: L.layerGroup().addTo(mapa)};
+}
+
+// Diz se o ponto mostra onde a vaca está agora ou só a última posição conhecida
+function situacaoDoPonto(v, ponto) {
+  const idade = rebanho.agora - ponto.horario;
+  if (v.leitura?.gps_fix === 1 && idade <= ATRASO_MAXIMO && !PAINEL_SALVO) {
+    return {vivo: true, texto: `Posição atual, às ${hora(ponto.horario)}`};
+  }
+  return {vivo: false, texto: `Última posição: ${dataHora(ponto.horario)}`
+    + (PAINEL_SALVO ? "" : ` (há ${duracao(idade)})`)};
+}
+
+// trilhas: [{nome, pontos, vivo, texto}]. "chave" muda quando o mapa deve se
+// reenquadrar.
+async function mostrarMapa(id, chave, trilhas, textoVazio, detalhe) {
+  const caixa = el(id), vazio = caixa.nextElementSibling, legenda = vazio.nextElementSibling;
+  trilhas = trilhas.filter(t => t.pontos.length);
+  if (PAINEL_SALVO && !PAINEL_SALVO.local) textoVazio = "A localização não foi incluída neste arquivo.";
+  // O OpenStreetMap recusa arquivos abertos do disco: neles, só o desenho
+  if (trilhas.length && location.protocol !== "file:") {
+    try { await carregarMapa(); } catch { /* tratado abaixo */ }
+  }
+  const desenhar = trilhas.length && !window.L && PAINEL_SALVO;
+  const mostrar = Boolean(trilhas.length && (window.L || desenhar));
+  caixa.hidden = !mostrar;
+  vazio.hidden = mostrar;
+  vazio.textContent = trilhas.length ? "O mapa não carregou. Verifique a internet." : textoVazio;
+  legenda.textContent = trilhas.length ? detalhe : "";
+  if (!mostrar || !caixa.clientWidth) return;
+
+  if (trilhas.length === 1) {
+    const {latitude, longitude} = trilhas[0].pontos.at(-1);
+    legenda.append(" ", criar("a", {target: "_blank", rel: "noopener", style: "color:inherit",
+      href: `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`}, "Abrir no Google Maps"));
+  }
+  if (desenhar) { desenharTrajeto(caixa, trilhas); return; }
+
+  const m = mapas[id] ??= criarMapa(id);
+  m.mapa.invalidateSize();
+  // Enquadra ao abrir ou mudar a escolha; depois respeita o zoom do usuário
+  if (m.chave !== chave) {
+    m.mapa.fitBounds(L.latLngBounds(trilhas.flatMap(t => t.pontos.map(p => [p.latitude, p.longitude]))),
+      {maxZoom: 18, padding: [50, 50]});
+    m.chave = chave;
+  }
+  m.camada.clearLayers();
+  for (const t of trilhas) {
+    const pontos = t.pontos.map(p => [p.latitude, p.longitude]);
+    // Contorno escuro: destaca a linha no mapa
+    L.polyline(pontos, {color: "#191919", weight: 6, opacity: .6}).addTo(m.camada);
+    L.polyline(pontos, {color: "#ffd84d", weight: 3}).addTo(m.camada);
+  }
+  for (const t of trilhas) {
+    const ponto = criar("span", {class: `local ${t.vivo ? "vivo" : "antigo"}`});
+    L.marker([t.pontos.at(-1).latitude, t.pontos.at(-1).longitude], {keyboard: false, alt: `${t.nome}. ${t.texto}`,
+      icon: L.divIcon({className: "", html: ponto, iconSize: [22, 22]})})
+      .bindTooltip(criar("div", {}, criar("b", {}, t.nome), criar("small", {}, t.texto)),
+        {permanent: true, direction: "top", offset: [0, -14]}).addTo(m.camada);
+  }
+}
+
+/* ---------- De onde vêm os dados: única parte que muda se o site for hospedado ---------- */
+let demo = false;
+
+async function pedir(caminho, parametros = {}) {
+  const r = await fetch(`${caminho}?${new URLSearchParams({...parametros, demo: demo ? 1 : 0})}`);
+  if (r.status === 404) throw new Error("antigo");
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+async function buscarRebanho() {
+  return PAINEL_SALVO ? PAINEL_SALVO.rebanho : pedir("/api/rebanho");
+}
+async function buscarHistorico(coleira, periodo) {
+  if (PAINEL_SALVO) {
+    const dias = PAINEL_SALVO.historicos[coleira];
+    return dias[periodo] || dias[PAINEL_SALVO.hoje];
+  }
+  const [de, ate] = limites(periodo);
+  return pedir("/api/historico", {coleira, de, ate});
+}
+async function enviar(caminho, dados) {
+  const r = await fetch(caminho, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(dados)});
+  if (!r.ok) throw new Error((await r.text()).replace("Pedido invalido: ", ""));
+  return r.json();
+}
+
+/* ---------- Estado da página ---------- */
+let aba = "rebanho", escolhida = "", periodo = PAINEL_SALVO ? "tudo" : "hoje";
+let personalizado = null, rebanho = null, historico = null, chaveDoHistorico = "", pedido = 0;
+
+function limites(p) {
+  const agora = rebanho.agora;
+  return {
+    hoje: [inicioDoDia(agora), inicioDoDia(agora, 1)],
+    ontem: [inicioDoDia(agora, -1), inicioDoDia(agora)],
+    outro: personalizado,
+  }[p];
+}
+const vacaAtual = () => rebanho.vacas.find(v => v.coleira === escolhida);
+const ultimoEnvio = v => Math.max(v.leitura?.horario || 0, v.comportamento?.horario || 0);
+const ativa = v => rebanho.agora - ultimoEnvio(v) <= ATRASO_MAXIMO;
+
+// O comportamento atual, igual em todas as telas. Os sensores e a IA chegam em
+// pacotes separados: um pode parar enquanto o outro continua.
+function comportamentoAtual(v) {
+  const c = v.comportamento;
+  if (c && rebanho.agora - c.horario <= ATRASO_MAXIMO) {
+    if (c.acelerometro_suspeito) return {titulo: "Sem classificação", valor: "", alerta: "Verifique o acelerômetro",
+      motivo: `O acelerômetro está medindo ${numero(c.aceleracao, 1)} m/s², e o normal é perto de 9,8. A classificação não seria confiável.`};
+    return {titulo: nomeDe(c.comportamento), valor: c.comportamento};
+  }
+  if (!ativa(v)) return {titulo: "Sem dados", valor: ""};
+  return {titulo: "Sem classificação", valor: "", alerta: "Sensores chegando, IA parada",
+    motivo: !rebanho.ia_ativa ? "O modelo de IA não carregou. Veja a janela do programa."
+      : "Os sensores estão chegando, mas os pacotes da IA não" + (c ? `. O último foi ${dataHora(c.horario)}.` : ".")};
+}
+
+function situacaoDa(v) {
+  const ultimo = ultimoEnvio(v);
+  const {alerta} = comportamentoAtual(v);
+  if (alerta) return ["var(--alerta)", alerta];
+  if (!ultimo) return ["var(--cinza)", "Aguardando os primeiros dados"];
+  if (ativa(v)) return ["var(--bom)", PAINEL_SALVO || demo ? "Enviando dados" : "Enviando dados agora"];
+  return ["var(--alerta)", `Sem enviar dados há ${duracao(rebanho.agora - ultimo)}`];
+}
+
+function lerEndereco() {
+  const [a, c] = location.hash.slice(1).split("/");
+  aba = ["rebanho", "aovivo", "historico"].includes(a) ? a : "rebanho";
+  if (c) escolhida = c;
+}
+function irPara(a, coleira = escolhida) {
+  const novo = `#${a}/${coleira}`;
+  if (location.hash === novo) atualizar(true); else location.hash = novo;
+}
+
+/* ---------- Telas ---------- */
+function mostrarTopo() {
+  const enviando = rebanho.vacas.filter(ativa).length, total = rebanho.vacas.length;
+  let cor = enviando ? "var(--bom)" : "var(--alerta)";
+  let texto = `${enviando} de ${total} ${total === 1 ? "coleira" : "coleiras"} enviando dados`;
+  if (PAINEL_SALVO) { cor = "var(--cinza)"; texto = `Dados salvos em ${dataHora(rebanho.agora)}. Este arquivo não atualiza.`; }
+  else if (!rebanho.conectado) { cor = "var(--critico)"; texto = "Sem conexão com o servidor MQTT. Verifique a internet e a configuração do servidor"; }
+  el("situacaoCor").style.background = cor;
+  el("situacao").textContent = texto;
+  el("faixaDemo").hidden = !rebanho.demonstracao;
+  el("sairDemo").hidden = Boolean(PAINEL_SALVO) || rebanho.so_demonstracao;
+
+  document.querySelectorAll("nav a").forEach(a => {
+    const nome = a.dataset.aba;
+    a.href = `#${nome}/${escolhida}`;
+    if (nome === aba) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  el("abaRebanho").hidden = aba !== "rebanho";
+  el("abaAovivo").hidden = aba !== "aovivo";
+  el("abaHistorico").hidden = aba !== "historico";
+
+  // Refaz as fichas só quando mudam, para não perder o foco do teclado
+  const fichas = el("fichas");
+  fichas.hidden = aba === "rebanho";
+  const chave = JSON.stringify([escolhida, aba, rebanho.vacas.map(v => [v.coleira, v.nome])]);
+  if (fichas.dataset.chave !== chave) {
+    fichas.dataset.chave = chave;
+    fichas.replaceChildren(...rebanho.vacas.map(v => {
+      const b = criar("button", {class: "ficha", "aria-pressed": v.coleira === escolhida}, rosto(v.coleira), v.nome);
+      b.onclick = () => irPara(aba, v.coleira);
+      return b;
+    }));
+  }
+}
+
+function mostrarRebanho() {
+  const n = rebanho.vacas.length;
+  el("resumoRebanho").textContent = `${n} ${n === 1 ? "vaca cadastrada" : "vacas cadastradas"}. Clique em uma para ver os detalhes.`;
+  el("verDemo").hidden = demo || Boolean(PAINEL_SALVO);
+  el("novaVaca").hidden = demo || Boolean(PAINEL_SALVO);
+  el("baixarPainel").hidden = Boolean(PAINEL_SALVO);
+  el("rotuloLocal").hidden = Boolean(PAINEL_SALVO);
+  el("baixarPainel").href = `/exportar/painel.html?demo=${demo ? 1 : 0}&local=${el("comLocal").checked ? 1 : 0}`;
+  const focado = document.activeElement?.dataset?.chave;
+  el("cartoes").replaceChildren(...rebanho.vacas.map(v => {
+    const l = v.leitura || {}, [cor, texto] = situacaoDa(v), c = v.comportamento;
+    const item = (nome, valor) => criar("span", {}, criar("span", {class: "suave"}, nome), criar("br"), valor);
+    const abrir = criar("button", {class: "abrir", "data-chave": "a" + v.coleira},
+      criar("span", {class: "cabeca"}, rosto(v.coleira), criar("span", {},
+        criar("span", {class: "nome"}, v.nome), criar("br"),
+        criar("span", {class: "suave"}, [codigo(v.coleira), v.brinco && `brinco ${v.brinco}`, v.raca]
+          .filter((t, i) => t && (i || t !== v.nome)).join(", ")))),
+      criar("div", {class: "agora"}, c && !ativa(v) && !c.acelerometro_suspeito ? `Último: ${nomeDe(c.comportamento)}` : comportamentoAtual(v).titulo),
+      criar("span", {class: "dados"},
+        item("Temperatura", l.temperatura == null ? "–" : `${numero(l.temperatura, 1)} °C`),
+        item("Bateria", l.bateria == null ? "–" : `${numero(l.bateria, 0)}%`),
+        item("GPS", l.gps_fix == null ? "–" : l.gps_fix === 1 ? "Com sinal" : "Sem sinal")));
+    abrir.onclick = () => irPara("aovivo", v.coleira);
+    const rodape = criar("div", {class: "rodape"}, criar("span", {}, pontoDe(cor), texto));
+    if (!demo && !PAINEL_SALVO) {
+      const editar = criar("button", {"aria-label": `Editar ${v.nome}`, "data-chave": "e" + v.coleira}, "Editar");
+      editar.onclick = () => abrirFormulario(v);
+      rodape.append(editar);
+    }
+    return criar("div", {class: "vaca"}, abrir, rodape);
+  }));
+  if (focado) document.querySelector(`#cartoes [data-chave="${CSS.escape(focado)}"]`)?.focus();
+  mostrarMapa("mapaRebanho", rebanho.vacas.filter(v => v.posicao).map(v => v.coleira).join(),
+    rebanho.vacas.map(v => ({nome: v.nome, pontos: v.posicao ? [v.posicao] : [],
+      ...(v.posicao && situacaoDoPonto(v, v.posicao))})),
+    "Nenhuma vaca com posição do GPS ainda. Ele costuma pegar sinal ao ar livre.", PAINEL_SALVO ? "Última posição conhecida de cada vaca."
+      : "Ponto verde: posição atual. Ponto amarelo: última posição conhecida.");
+}
+
+function mostrarAovivo(h) {
+  const v = vacaAtual(), l = v.leitura || {}, c = v.comportamento, agora = ativa(v);
+  const atual = comportamentoAtual(v), recente = Boolean(atual.valor);
+  el("destaque").replaceChildren(paisagem(atual.valor),
+    criar("div", {}, criar("h2", {}, v.nome),
+      criar("p", {class: "suave"}, [v.nome !== codigo(v.coleira) && codigo(v.coleira), v.brinco && `Brinco ${v.brinco}`, v.raca, v.observacoes].filter(Boolean).join(" · "))),
+    criar("div", {}, criar("p", {class: "suave"}, PAINEL_SALVO ? "Comportamento quando o arquivo foi salvo" : "Comportamento atual"),
+      criar("p", {class: "numero"}, atual.titulo),
+      criar("p", {class: "suave"},
+        rebanho.demonstracao && recente ? "Dado inventado, só para demonstração."
+        : atual.motivo ? atual.motivo
+        : !c ? "Nenhuma classificação recebida ainda."
+        : c.acelerometro_suspeito ? `Último pacote ${dataHora(c.horario)}, com o acelerômetro fora do normal.`
+        : !recente ? `Último: ${nomeDe(c.comportamento)}, ${dataHora(c.horario)}`
+        : `Às ${hora(c.horario)}. Estimativa da IA, ainda não validada na coleira.${c.calibrado ? "" : " Giroscópio sem calibração."}`)));
+
+  const medida = (x, casas, unidade) => x == null ? "Sem leitura" : `${numero(x, casas)} ${unidade}`;
+  const blocos = [
+    ["Temperatura", medida(l.temperatura, 1, "°C"), ""],
+    ["Umidade", medida(l.umidade, 0, "%"), ""],
+    ["Luminosidade", medida(l.luminosidade, 0, "lux"), ""],
+    ["Bateria", medida(l.bateria, 0, "%"), l.bateria != null && l.bateria <= 0 ? "Desconectada ou descarregada"
+      : l.tensao_bateria != null ? `${numero(l.tensao_bateria, 2)} V` : ""],
+    ["GPS", l.gps_fix == null ? "Sem leitura" : l.gps_fix === 1 ? "Com sinal" : "Sem sinal",
+      l.satelites != null ? `Satélites: ${numero(l.satelites, 0)}` : ""],
+  ];
+  el("blocos").replaceChildren(...blocos.map(([nome, valor, detalhe]) => criar("div", {class: "cartao"},
+    criar("p", {class: "suave"}, nome), criar("p", {class: "valor"}, valor),
+    criar("p", {class: "suave"}, l.horario && !agora ? `Leitura de ${dataHora(l.horario)}` : detalhe))));
+
+  mostrarTempos(el("temposHoje"), h);
+  if (livre("colunasHoje")) desenharColunas(el("colunasHoje"), h);
+  const pontos = h.trajeto.length ? h.trajeto : v.posicao ? [v.posicao] : [];
+  const semSinal = v.leitura && l.gps_fix !== 1;
+  mostrarMapa("mapaAovivo", v.coleira + demo, [{nome: v.nome, pontos, ...(pontos.length && situacaoDoPonto(v, pontos.at(-1)))}],
+    semSinal ? "GPS sem sinal. O mapa aparece quando a coleira receber a primeira posição, de preferência ao ar livre."
+      : "Nenhuma posição registrada ainda.",
+    pontos.length ? `${semSinal ? "GPS sem sinal: o ponto mostra a última posição conhecida. " : ""}`
+      + (h.trajeto.length ? "A linha mostra o trajeto de hoje." : "Nenhuma posição registrada hoje.") : "");
+}
+
+function mostrarHistorico(h) {
+  const v = vacaAtual();
+  el("tituloHistorico").textContent = `Histórico de ${v.nome}`;
+  el("intervalo").textContent = h.leituras
+    ? `Dados de ${dataHora(h.de)} até ${dataHora(h.ate)}` : "Sem leituras neste período"
+      + (v.leitura ? `. A última foi ${dataHora(v.leitura.horario)}.` : ".");
+  for (const [id, tabela] of [["baixarSensores", "sensores"], ["baixarComportamento", "comportamento"]]) {
+    el(id).hidden = Boolean(PAINEL_SALVO);
+    if (PAINEL_SALVO) continue;
+    const [de, ate] = limites(periodo);
+    el(id).href = `/exportar/${tabela}.csv?${new URLSearchParams({coleira: escolhida, de, ate, demo: demo ? 1 : 0})}`;
+  }
+
+  const total = Object.values(h.tempos).reduce((a, b) => a + b, 0);
+  const maior = Object.entries(h.tempos).sort((a, b) => b[1] - a[1])[0];
+  const r = h.resumo;
+  const faixa = (c, casas, un) => r[c + "_med"] == null ? ["Sem dados", ""]
+    : [`${numero(r[c + "_med"], casas)} ${un}`, `De ${numero(r[c + "_min"], casas)} a ${numero(r[c + "_max"], casas)} ${un}`];
+  const numeros = [
+    ["Comportamento principal", maior ? nomeDe(maior[0]) : "Sem dados", maior ? `${numero(100 * maior[1] / total, 0)}% do tempo classificado` : ""],
+    ["Temperatura média", ...faixa("temperatura", 1, "°C")],
+    ["Umidade média", ...faixa("umidade", 0, "%")],
+    ["Pacotes da IA recebidos", h.janelas ? `${numero(100 * h.janelas / (h.janelas + h.perdidas), 1)}%` : "Sem dados",
+      h.janelas ? `${numero(h.janelas, 0)} recebidos, ${numero(h.perdidas, 0)} perdidos` : ""],
+  ];
+  el("numeros").replaceChildren(...numeros.map(([nome, valor, detalhe]) => criar("div", {class: "cartao"},
+    criar("p", {class: "suave"}, nome), criar("p", {class: "valor"}, valor), criar("p", {class: "suave"}, detalhe))));
+
+  el("tituloColunas").textContent = "Comportamento " + ({300: "a cada 5 minutos", 1800: "a cada meia hora",
+    3600: "por hora", 86400: "por dia"}[h.tamanho_da_coluna]);
+  if (livre("colunasHistorico")) desenharColunas(el("colunasHistorico"), h);
+  mostrarTempos(el("temposHistorico"), h);
+
+  el("registros").replaceChildren(h.registros.length ? criar("table", {},
+    criar("tr", {}, criar("th", {}, "Início"), criar("th", {}, "Fim"), criar("th", {}, "Comportamento")),
+    ...h.registros.map(g => criar("tr", {}, criar("td", {}, `${diaMes(g.de)} ${hora(g.de)}`), criar("td", {}, hora(g.ate)),
+      criar("td", {}, pontoDe(corDe(g.comportamento)), nomeDe(g.comportamento)))))
+    : criar("div", {class: "vazio"}, "Nenhuma classificação neste período."));
+
+  for (const campo of Object.keys(GRAFICOS)) if (livre("g_" + campo)) desenharLinha(el("g_" + campo), h, campo);
+  mostrarMapa("mapaHistorico", chaveDoHistorico, [{nome: v.nome, pontos: h.trajeto,
+    vivo: false, texto: h.trajeto.length ? `Fim do período: ${dataHora(h.trajeto.at(-1).horario)}` : ""}],
+    "Nenhuma posição do GPS neste período.",
+    "A linha mostra o trajeto no período, e o ponto é a última posição dele.");
+}
+
+// Não redesenha o gráfico que está sendo consultado
+let forcado = false;
+const livre = id => forcado || !(el(id).matches(":hover") || el(id).contains(document.activeElement));
+
+/* ---------- Atualização ---------- */
+async function atualizar(forcar = false) {
+  const meu = ++pedido;
+  try {
+    const novo = await buscarRebanho();
+    if (meu !== pedido) return;
+    rebanho = novo;
+    // Sem servidor MQTT configurado, só existe a demonstração
+    if (rebanho.so_demonstracao && !PAINEL_SALVO) demo = true;
+    if (!vacaAtual()) escolhida = rebanho.vacas[0].coleira;
+    let h = null;
+    if (aba !== "rebanho") {
+      mostrarPeriodos();
+      const p = aba === "aovivo" ? "hoje" : periodo;
+      const chave = JSON.stringify([demo, aba, escolhida, p, p === "outro" && personalizado]);
+      // Um período longo pesa mais: no histórico, atualiza a cada 30 segundos
+      if (!forcar && aba === "historico" && chave === chaveDoHistorico && Date.now() - historico.lido < 30000) {
+        mostrarTopo();
+        el("aviso").hidden = true;
+        return;
+      }
+      h = await buscarHistorico(escolhida, p);
+      if (meu !== pedido) return;
+      h.lido = Date.now();
+      forcar ||= chave !== chaveDoHistorico;
+      historico = h;
+      chaveDoHistorico = chave;
+    }
+    el("aviso").hidden = true;
+    forcado = forcar;
+    mostrarTopo();
+    if (aba === "rebanho") mostrarRebanho();
+    else if (aba === "aovivo") mostrarAovivo(h);
+    else mostrarHistorico(h);
+  } catch (erro) {
+    if (meu !== pedido) return;
+    console.error(erro);
+    el("aviso").hidden = false;
+    el("aviso").textContent = erro.message === "antigo"
+      ? "O programa aberto é o da versão anterior. Feche-o e abra o servidor.py de novo."
+      : erro instanceof TypeError && /fetch/i.test(erro.message)
+      ? "O programa do site parou. Abra o servidor.py de novo; esta página volta sozinha."
+      : `Não foi possível mostrar os dados: ${erro.message}`;
+    el("situacaoCor").style.background = "var(--critico)";
+    el("situacao").textContent = "Site sem dados";
+  }
+}
+
+/* ---------- Período ---------- */
+function mostrarPeriodos() {
+  // Refaz os botões só quando mudam, para não perder o foco do teclado
+  const chave = JSON.stringify([demo, escolhida, periodo]);
+  if (el("periodos").dataset.chave === chave) return;
+  el("periodos").dataset.chave = chave;
+  if (PAINEL_SALVO) {
+    const dias = Object.keys(PAINEL_SALVO.historicos[escolhida] || {}).filter(d => d !== "tudo").sort().reverse();
+    const lista = criar("select", {"aria-label": "Período"}, criar("option", {value: "tudo"}, "Todo o período"),
+      ...dias.map(d => criar("option", {value: d}, d.split("-").reverse().join("/"))));
+    if (!dias.includes(periodo)) periodo = "tudo";
+    lista.value = periodo;
+    lista.onchange = () => { periodo = lista.value; atualizar(true); };
+    el("periodos").replaceChildren(lista);
+    return;
+  }
+  el("periodos").replaceChildren(...Object.entries(PERIODOS).map(([p, nome]) => {
+    const b = criar("button", {"aria-pressed": p === periodo}, nome);
+    b.onclick = () => {
+      if (p === "outro") {
+        // Começa com o período que já estava na tela
+        const [de, ate] = limites(periodo);
+        const campo = s => new Date((s - new Date(s * 1000).getTimezoneOffset() * 60) * 1000).toISOString().slice(0, 16);
+        el("de").value = campo(de);
+        el("ate").value = campo(Math.min(ate, rebanho.agora + 60));
+        personalizado = [new Date(el("de").value) / 1000, new Date(el("ate").value) / 1000];
+      }
+      periodo = p;
+      el("personalizado").hidden = p !== "outro";
+      el("erroPeriodo").textContent = "";
+      mostrarPeriodos();
+      el("periodos").querySelector("[aria-pressed=true]").focus();
+      atualizar(true);
+    };
+    return b;
+  }));
+}
+el("personalizado").onsubmit = ev => {
+  ev.preventDefault();
+  const de = new Date(el("de").value) / 1000, ate = new Date(el("ate").value) / 1000;
+  const erro = !(de < ate);
+  el("erroPeriodo").textContent = erro ? "O início precisa vir antes do fim." : "";
+  if (!erro) { personalizado = [de, ate]; atualizar(true); }
+};
+
+/* ---------- Cadastro ---------- */
+let editando = null;
+
+function abrirFormulario(v) {
+  editando = v;
+  const f = el("formVaca");
+  f.reset();
+  el("erroVaca").textContent = "";
+  el("tituloVaca").textContent = v ? `Editar ${v.nome}` : "Adicionar vaca";
+  const campos = f.elements;
+  campos.numero.readOnly = Boolean(v);
+  campos.numero.value = v ? Number(v.coleira.slice(-2))
+    : Math.max(0, ...rebanho.vacas.map(x => Number(x.coleira.slice(-2)))) + 1;
+  for (const nome of ["nome", "brinco", "raca", "observacoes"]) campos[nome].value = v ? v[nome] : "";
+  el("notaVaca").textContent = v ? "" : "Os dados aparecem quando a coleira for gravada com este número.";
+  // Só remove quem nunca enviou dados
+  el("removerVaca").hidden = !v || Boolean(ultimoEnvio(v)) || rebanho.vacas.length < 2;
+  el("janelaVaca").showModal();
+}
+async function salvar(caminho, dados) {
+  try {
+    await enviar(caminho, dados);
+    el("janelaVaca").close();
+    atualizar(true);
+  } catch (erro) {
+    el("erroVaca").textContent = `Não foi possível salvar: ${erro.message}`;
+  }
+}
+el("formVaca").onsubmit = ev => {
+  ev.preventDefault();
+  salvar("/api/vacas", {...Object.fromEntries(new FormData(ev.target)), nova: !editando});
+};
+el("removerVaca").onclick = () => salvar("/api/vacas/remover", {coleira: editando.coleira});
+el("cancelarVaca").onclick = () => el("janelaVaca").close();
+el("comLocal").onchange = mostrarRebanho;
+el("novaVaca").onclick = () => abrirFormulario(null);
+
+/* ---------- Início ---------- */
+function trocarDemo(ligar) {
+  demo = ligar;
+  escolhida = "";
+  chaveDoHistorico = "";
+  if (aba === "rebanho") atualizar(true); else location.hash = "#rebanho";
+}
+el("verDemo").onclick = () => trocarDemo(true);
+el("sairDemo").onclick = () => trocarDemo(false);
+
+for (const [campo, [nome, unidade]] of Object.entries(GRAFICOS)) {
+  el("graficos").append(criar("div", {class: "cartao"}, criar("h3", {}, `${nome} (${unidade})`),
+    criar("div", {class: "grafico", id: "g_" + campo})));
+}
+document.querySelectorAll("nav a").forEach(a => { a.dataset.aba = a.getAttribute("href").slice(1); });
+
+function trocarTela() {
+  lerEndereco();
+  atualizar(true);
+}
+window.addEventListener("hashchange", trocarTela);
+let esperaDoTamanho;
+window.addEventListener("resize", () => {
+  clearTimeout(esperaDoTamanho);
+  esperaDoTamanho = setTimeout(() => atualizar(true), 200);
+});
+if (!PAINEL_SALVO) {
+  document.addEventListener("visibilitychange", () => document.hidden || atualizar());
+  setInterval(() => document.hidden || demo || atualizar(), 5000);
+}
+trocarTela();
+</script>
+</body>
+</html>

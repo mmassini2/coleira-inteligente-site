@@ -1,0 +1,8 @@
+# Dados gravados durante o uso
+dados/
+
+# Senhas e modelo treinado
+.env
+modelo/
+
+__pycache__/
